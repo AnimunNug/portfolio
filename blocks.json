@@ -1,5 +1,15 @@
 [
-  "ui/blocks/bigbrick.png",
+  {
+    "name": "Bigbrick",
+    "textures": {
+      "top": "ui/blocks/bigbrick.png",
+      "bottom": "ui/blocks/bigbrick.png",
+      "front": "ui/blocks/bigbrick.png",
+      "back": "ui/blocks/bigbrick.png",
+      "left": "ui/blocks/bigbrick.png",
+      "right": "ui/blocks/bigbrick.png"
+    }
+  },
   "ui/blocks/bloodstone.png",
   "ui/blocks/bloodstone_2.png",
   "ui/blocks/bloodstone_3.png",
