@@ -5,14 +5,15 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Animun4ik | Main Menu</title>
     <!-- Заменен шрифт на более аутентичный пиксельный -->
-    <link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
 	<link rel="icon" href="\favicon.ico" type="image/x-icon">
     <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 
     <style>
-        :root {
-            var(--dirt-bg): url('ui/dirt_bg.png');
-        }
+        @font-face { font-family: 'Minecraft'; src: url('ui/fonts/MinecraftRegular-Bmg3.otf'); font-weight: 400; font-style: normal; font-display: swap; }
+        @font-face { font-family: 'Minecraft'; src: url('ui/fonts/MinecraftBold-nMK1.otf'); font-weight: 700; font-style: normal; font-display: swap; }
+        @font-face { font-family: 'Minecraft'; src: url('ui/fonts/MinecraftItalic-R8Mo.otf'); font-weight: 400; font-style: italic; font-display: swap; }
+        @font-face { font-family: 'Minecraft'; src: url('ui/fonts/MinecraftBoldItalic-1y1e.otf'); font-weight: 700; font-style: italic; font-display: swap; }
+        @font-face { font-family: 'Pixelify Sans'; src: url('ui/fonts/PixelifySans.ttf'); font-weight: 400 700; font-style: normal; font-display: swap; }
 
         /* Полное отключение фильтрации пикселей для всех элементов */
         *, *::before, *::after, img, canvas, .mc-btn-img, .mc-btn-img-mini, .world-image, .world-frame, .pixel-frame, .about-btn-slot, .project-thumb-image, .project-thumb-frame {
@@ -20,10 +21,25 @@
             margin: 0;
             padding: 0;
             user-select: none;
-            font-family: 'Pixelify Sans', monospace;
+            font-family: 'Minecraft', 'Pixelify Sans', monospace;
             image-rendering: pixelated !important;
             image-rendering: -moz-crisp-edges !important;
             image-rendering: crisp-edges !important;
+        }
+
+        /* PNG 12 × 12, четыре пикселя на каждый угол. */
+        .loading-notification,
+        .chest-window,
+        .blocks-grid-container,
+        .projects-grid,
+        .block-item-slot,
+        .project-card,
+        .project-gallery-section,
+        .project-main-image-wrapper,
+        .project-thumb-slot,
+        .project-info-section {
+            border: 4px solid transparent;
+            border-image: var(--skin) 4 fill / 4px stretch;
         }
 
         /* ---------------- КУРСОРЫ ДЛЯ ВСЕХ СОСТОЯНИЙ ---------------- */
@@ -132,13 +148,11 @@
 
         /* ---------------- УВЕДОМЛЕНИЕ О ПРЕДЗАГРУЗКЕ ---------------- */
         .loading-notification {
+            --skin: url('ui/tiles/notice.png');
             position: absolute;
             top: 20px;
             right: 20px;
             z-index: 100;
-            background: rgba(0, 0, 0, 0.65);
-            border: 3px solid #555555;
-            box-shadow: 0px 4px 10px rgba(0, 0, 0, 0.5);
             padding: 10px 18px;
             display: flex;
             align-items: center;
@@ -363,7 +377,7 @@
         /* ---------------- ОБЩИЙ СТИЛЬ СУНДУКОВ ---------------- */
         #blocks-gui, #sprites-gui, #projects-list-gui, #project-detail-gui { background: rgba(0,0,0,0.75); }
         .chest-window {
-            background-image: url('ui/chest_gui_bg.png'); background-size: 100% 100%;
+            --skin: url('ui/tiles/window.png');
             width: 980px; max-width: 92vw; height: 76vh;
             display: flex; flex-direction: column; padding: 24px; position: relative;
         }
@@ -405,14 +419,15 @@
 
         /* ---------------- СТАТИСТИКА И СЕТКА БЛОКОВ (16x16) ---------------- */
         .blocks-grid-container {
-            background-image: url('ui/inventory_grid_bg.png'); background-size: 100% 100%;
+            --skin: url('ui/tiles/grid.png');
             flex-grow: 1; padding: 16px; display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
             gap: 0; overflow-y: auto; align-content: start;
         }
 
         .block-item-slot {
-            width: 100%; aspect-ratio: 1 / 1; background-image: url('ui/item_slot_bg.png');
-            background-size: 100% 100%; display: flex; align-items: center; justify-content: center;
+            --skin: url('ui/tiles/slot.png');
+            width: 100%; aspect-ratio: 1 / 1;
+            display: flex; align-items: center; justify-content: center;
             padding: 4px; margin: 0; position: relative; z-index: 1; transition: transform 0.1s ease, z-index 0.1s ease;
         }
         .block-item-slot:hover { transform: scale(1.2); z-index: 10; }
@@ -429,7 +444,7 @@
 
         /* ---------------- СЕТКА ПРОЕКТОВ (МОДЕЛИ, АРТЫ) ---------------- */
         .projects-grid {
-            background-image: url('ui/inventory_grid_bg.png'); background-size: 100% 100%;
+            --skin: url('ui/tiles/grid.png');
             flex-grow: 1; padding: 24px; display: grid; grid-template-columns: repeat(3, 1fr);
             gap: 24px; overflow-y: auto; align-content: start;
             scroll-behavior: smooth;
@@ -457,7 +472,7 @@
         }
 
         .project-card {
-            background-image: url('ui/item_slot_bg.png'); background-size: 100% 100%;
+            --skin: url('ui/tiles/card.png');
             padding: 16px; text-align: center; 
             display: flex; flex-direction: column; align-items: center; 
             animation: blockPopIn 0.4s backwards;
@@ -506,35 +521,34 @@
         }
         
         .project-gallery-section {
+            --skin: url('ui/tiles/gallery.png');
             flex: 3.2; display: flex; flex-direction: column; 
-            background-color: #8b8b8b;
-            border: 4px solid;
-            border-color: #373737 #ffffff #ffffff #373737;
             padding: 16px; position: relative;
         }
         
         .project-main-image-wrapper {
-            flex-grow: 1; display: flex; justify-content: center; align-items: center;
-            position: relative; overflow: hidden; width: 100%; height: 100%;
-            background-color: rgba(0, 0, 0, 0.6);
-            border: 4px solid;
-            border-color: #111 #555 #555 #111;
+            --skin: url('ui/tiles/viewer.png');
+            --arrow: clamp(44px, 6vw, 54px);
+            --gap: clamp(4px, 1vw, 12px);
+            display: flex; justify-content: center; align-items: center; gap: var(--gap);
+            flex: 1; min-height: 0; min-width: 0; overflow: hidden;
             padding: 12px;
         }
         
         .project-main-image {
-            max-width: 95%; max-height: 95%; width: auto; height: auto; object-fit: contain;
+            max-width: calc(100% - 2 * (var(--arrow) + var(--gap)));
+            max-height: 100%; min-width: 0; width: auto; height: auto; object-fit: contain;
             transition: opacity 0.2s; z-index: 2;
         }
 
+        .project-main-image-wrapper:has(button[hidden]) .project-main-image { max-width: 100%; }
         #project-detail-gui .carousel-nav-btn {
-            position: absolute; top: 50%; transform: translateY(-50%);
-            width: 8vw; max-width: 54px; height: auto; aspect-ratio: 1 / 1;
+            flex: 0 0 var(--arrow); width: var(--arrow); height: auto; aspect-ratio: 1 / 1;
             background-size: contain; background-repeat: no-repeat; background-position: center;
             z-index: 10;
         }
         #project-detail-gui .carousel-prev { 
-            left: 14px; background-image: url('ui/project_arrow_left_normal.png'); 
+            background-image: url('ui/project_arrow_left_normal.png');
         }
         #project-detail-gui .carousel-prev:hover { 
             background-image: url('ui/project_arrow_left_hover.png'); 
@@ -543,7 +557,7 @@
             background-image: url('ui/project_arrow_left_active.png'); 
         }
         #project-detail-gui .carousel-next { 
-            right: 14px; background-image: url('ui/project_arrow_right_normal.png'); 
+            background-image: url('ui/project_arrow_right_normal.png');
         }
         #project-detail-gui .carousel-next:hover { 
             background-image: url('ui/project_arrow_right_hover.png'); 
@@ -559,32 +573,35 @@
         }
         
         .project-thumb-slot {
+            --skin: url('ui/tiles/thumbnail.png');
             width: 76px; height: 76px; 
-            background-color: #8b8b8b;
-            border: 4px solid;
-            border-color: #373737 #ffffff #ffffff #373737;
             padding: 4px; transition: 0.1s;
             opacity: 0.6; flex-shrink: 0;
         }
         .project-thumb-slot:hover { opacity: 1; }
         .project-thumb-slot.active { 
             opacity: 1; transform: scale(1.05); filter: brightness(1.1); 
-            border-color: #ffffff #373737 #373737 #ffffff;
+            --skin: url('ui/tiles/selected.png');
         }
         .project-thumb-slot img { width: 100%; height: 100%; object-fit: cover; }
 
         .project-info-section {
+            --skin: url('ui/tiles/info.png');
             flex: 1; min-width: 300px; display: flex; flex-direction: column;
-            background-color: #c6c6c6;
-            border: 4px solid;
-            border-color: #ffffff #555555 #555555 #ffffff;
             padding: 24px; position: relative;
         }
 
         .project-info-title {
             position: relative; z-index: 2;
             font-size: 2.4rem; color: #373737; text-shadow: 2px 2px 0px #ffffff;
-            margin-bottom: 12px; padding-bottom: 8px; margin-top: 7px; border-bottom: 4px solid #8b8b8b;
+            margin-bottom: 12px; margin-top: 7px;
+        }
+        .project-info-title::after {
+            content: "";
+            display: block;
+            margin-top: 8px;
+            height: 4px;
+            border-image: url('ui/tiles/divider.png') 4 fill / 1px 4px stretch;
         }
         .project-info-desc {
             position: relative; z-index: 2;
@@ -699,10 +716,9 @@
             .project-info-section { flex: 2; overflow-wrap: anywhere; }
             .project-info-title { font-size: 20px; margin: 0 0 6px; }
             .project-info-desc { font-size: 16px; }
-            .project-main-image-wrapper { padding: 0; }
+            .project-main-image-wrapper { padding: 0; --arrow: 44px; }
             .project-thumbnails-strip { height: 60px; margin-top: 6px; }
             .project-thumb-slot { flex: none; width: 50px; height: 50px; }
-            #project-detail-gui .carousel-nav-btn { width: 44px; }
         }
         @media (max-width: 700px) {
             .bottom-info-bar { flex-direction: column; font-size: 12px; }
@@ -902,9 +918,9 @@
             <div class="project-detail-layout">
                 <div class="project-gallery-section">
                     <div class="project-main-image-wrapper">
-                        <div class="carousel-nav-btn carousel-prev" onclick="changeProjectImage(-1)"></div>
+                        <button aria-label="Предыдущее изображение" class="carousel-nav-btn carousel-prev" onclick="changeProjectImage(-1)"></button>
                         <img id="project-main-image" class="project-main-image" src="" alt="Project Image">
-                        <div class="carousel-nav-btn carousel-next" onclick="changeProjectImage(1)"></div>
+                        <button aria-label="Следующее изображение" class="carousel-nav-btn carousel-next" onclick="changeProjectImage(1)"></button>
                     </div>
                     <div class="project-thumbnails-strip" id="project-thumbnails-strip">
                     </div>
@@ -961,7 +977,7 @@
             'ui/project_frame_models.png', 'ui/project_frame_concepts.png',
             
             // Окна интерфейсов, плашки и подсказки
-            'ui/chest_gui_bg.png', 'ui/inventory_grid_bg.png', 'ui/item_slot_bg.png',
+            'ui/tiles/notice.png', 'ui/tiles/window.png', 'ui/tiles/grid.png', 'ui/tiles/slot.png', 'ui/tiles/card.png', 'ui/tiles/gallery.png', 'ui/tiles/viewer.png', 'ui/tiles/thumbnail.png', 'ui/tiles/info.png', 'ui/tiles/selected.png', 'ui/tiles/divider.png',
             'ui/scrollbar_track.png', 'ui/scrollbar_thumb.png',
             'ui/about_image.png', 'ui/about_image_broke.png', 'ui/contact_image.png', 'ui/copied.png',
             'ui/desc_slot_1.png', 'ui/desc_slot_2.png', 'ui/desc_slot_3.png', 'ui/desc_slot_4.png', 'ui/desc_slot_5.png',
@@ -1483,6 +1499,9 @@
             currentProjectImages = projectData.images || [projectData.thumbnail];
             currentProjectImageIndex = 0;
 
+            document.querySelectorAll('.carousel-nav-btn').forEach(button => {
+                button.hidden = currentProjectImages.length <= 1;
+            });
             renderProjectThumbnails();
             updateProjectMainImage();
         }
