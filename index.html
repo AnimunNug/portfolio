@@ -444,9 +444,8 @@
             transition: scale 150ms ease-out;
         }
         .block-item-slot:is(:hover, :active) :is(.block-cube, .sprite-item) { scale: 1.35; }
-        .cube-rotor, .sprite-item canvas { transition: transform 220ms ease-out; }
+        .cube-rotor { transition: transform 220ms ease-out; }
         .block-item-slot:is(:hover, :active) .sprite-item { scale: 1.28; }
-        .sprite-item canvas { transform: perspective(450px) rotateX(var(--pitch, 0deg)) rotateY(var(--yaw, 0deg)); }
         .block-cube {
             display: grid;
             place-items: center;
@@ -1429,32 +1428,84 @@
             ctx.drawImage(img, 0, 0);
             const pixels = ctx.getImageData(0, 0, w, h).data;
             const unit = Math.max(1, Math.floor(256 / Math.max(w, h)));
-            const dx = unit * .75, dy = unit * .5;
-            canvas.width = Math.ceil(w * unit + dx);
-            canvas.height = Math.ceil(h * unit + dy);
+            const slot = img.closest('.block-item-slot');
+            const depth = 1.5; // Толщина в пикселях исходной текстуры.
+            const size = Math.ceil(Math.hypot(w, h, depth) * unit);
+            canvas.width = canvas.height = size;
+            const percent = size * 100 / (Math.max(w, h) * unit + depth);
+            canvas.style.width = canvas.style.height = percent + '%';
+            canvas.style.position = 'absolute';
+            canvas.style.left = canvas.style.top = (100 - percent) / 2 + '%';
             ctx.imageSmoothingEnabled = false;
 
-            function side(x, y, u, v, i, light) {
-                ctx.fillStyle = `rgba(${pixels[i]*light},${pixels[i+1]*light},${pixels[i+2]*light},${pixels[i+3]/255})`;
-                ctx.beginPath();
-                ctx.moveTo(x, y);
-                ctx.lineTo(x + dx, y + dy);
-                ctx.lineTo(x + u + dx, y + v + dy);
-                ctx.lineTo(x + u, y + v);
-                ctx.fill();
-            }
-
-            for (let y = h - 1; y >= 0; y--) {
-                for (let x = w - 1; x >= 0; x--) {
+            // Внешний контур и отверстия вычисляются один раз.
+            const edges = [];
+            for (let y = 0; y < h; y++) {
+                for (let x = 0; x < w; x++) {
                     const i = 4 * (y * w + x);
                     if (!pixels[i + 3]) continue;
-                    if (x === w - 1 || !pixels[i + 7])
-                        side((x + 1) * unit, y * unit, 0, unit, i, 0.68);
-                    if (y === h - 1 || !pixels[i + 4 * w + 3])
-                        side(x * unit, (y + 1) * unit, unit, 0, i, 0.46);
+                    function edge(nx, ny, light) {
+                        const color = 'rgba(' + [pixels[i] * light, pixels[i+1] * light,
+                            pixels[i+2] * light, pixels[i+3] / 255].join(',') + ')';
+                        edges.push({ x: x + Math.max(nx, 0), y: y + Math.max(ny, 0), nx, ny, color });
+                    }
+                    if (!x || !pixels[i - 1]) edge(-1, 0, .78);
+                    if (x === w - 1 || !pixels[i + 7]) edge(1, 0, .64);
+                    if (!y || !pixels[i - 4 * w + 3]) edge(0, -1, .92);
+                    if (y === h - 1 || !pixels[i + 4 * w + 3]) edge(0, 1, .48);
                 }
             }
-            ctx.drawImage(img, 0, 0, w * unit, h * unit);
+
+            function draw(yaw, pitch) {
+                // Проекция поворота вокруг Y, затем X. Смещение задней плоскости
+                // выражено в координатах лицевой грани до преобразования canvas.
+                const cy = Math.cos(yaw), sy = Math.sin(yaw);
+                const cp = Math.cos(pitch), sp = Math.sin(pitch);
+                const dx = -depth * sy / cy, dy = depth * sp / (cp * cy);
+                ctx.resetTransform();
+                ctx.clearRect(0, 0, size, size);
+                ctx.setTransform(unit * cy, unit * sp * sy, 0, unit * cp, size / 2, size / 2);
+                ctx.translate(-(w + dx) / 2, -(h + dy) / 2);
+                for (const {x, y, nx, ny, color} of edges) {
+                    if (nx * dx + ny * dy <= 0) continue;
+                    const u = Math.abs(ny), v = Math.abs(nx);
+                    ctx.fillStyle = color;
+                    ctx.beginPath();
+                    ctx.moveTo(x, y);
+                    ctx.lineTo(x + dx, y + dy);
+                    ctx.lineTo(x + u + dx, y + v + dy);
+                    ctx.lineTo(x + u, y + v);
+                    ctx.fill();
+                }
+                ctx.drawImage(img, 0, 0, w, h);
+            }
+
+            let yaw = 0, pitch = 0, targetYaw = 0, targetPitch = 0, frame, last;
+            function tick(now) {
+                const blend = 1 - Math.exp(-Math.max(0, now - last) / 65);
+                last = now;
+                yaw += (targetYaw - yaw) * blend;
+                pitch += (targetPitch - pitch) * blend;
+                if (Math.hypot(targetYaw - yaw, targetPitch - pitch) < .001) {
+                    yaw = targetYaw;
+                    pitch = targetPitch;
+                    frame = 0;
+                } else {
+                    frame = requestAnimationFrame(tick);
+                }
+                draw(yaw, pitch);
+            }
+            slot.tiltSprite = (x, y) => {
+                targetYaw = x * Math.PI / 180;
+                targetPitch = y * Math.PI / 180;
+                if (!frame) {
+                    last = performance.now();
+                    frame = requestAnimationFrame(tick);
+                }
+            };
+            draw(0, 0);
+            if (slot.matches(':hover')) slot.tiltSprite(parseFloat(slot.style.getPropertyValue('--yaw')) || 0,
+                parseFloat(slot.style.getPropertyValue('--pitch')) || 0);
             img.replaceWith(canvas);
         }
 
@@ -1481,6 +1532,7 @@
             let active, pointer, frame;
             function clearSlot() {
                 if (!active) return;
+                active.tiltSprite?.(0, 0);
                 active.style.removeProperty('--yaw');
                 active.style.removeProperty('--pitch');
                 active = null;
@@ -1497,6 +1549,7 @@
                 const dx = (x - rect.left) / rect.width - .5;
                 const dy = (y - rect.top) / rect.height - .5;
                 const factor = Math.min(75, 25 / Math.max(.001, Math.hypot(dx, dy)));
+                slot.tiltSprite?.(dx * factor, -dy * factor);
                 slot.style.setProperty('--yaw', (dx * factor).toFixed(2) + 'deg');
                 slot.style.setProperty('--pitch', (-dy * factor).toFixed(2) + 'deg');
             }
