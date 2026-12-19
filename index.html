@@ -429,17 +429,16 @@
             display: flex; align-items: center; justify-content: center;
             padding: 4px; margin: 0; position: relative; z-index: 1; transition: transform 0.1s ease, z-index 0.1s ease;
         }
-        #sprites-grid .block-item-slot:hover { transform: scale(1.2); z-index: 10; }
+        .block-item-slot:is(:hover, :active) { z-index: 10; }
         #blocks-grid .block-item-slot { padding: 0; }
-        #blocks-grid .block-item-slot:hover { z-index: 10; }
-        .block-cube {
+        .block-cube, .sprite-item {
             position: relative;
             width: 86%; aspect-ratio: 1;
             pointer-events: none;
             animation: blockPopIn 0.35s ease-out backwards;
             transition: scale 150ms ease-out;
         }
-        .block-item-slot:is(:hover, :active) .block-cube { scale: 1.2; }
+        .block-item-slot:is(:hover, :active) :is(.block-cube, .sprite-item) { scale: 1.2; }
         /* Ортографическая проекция. Все три грани используют одну текстуру. */
         .block-cube .cube-face {
             position: absolute; top: 0; left: 0;
@@ -458,9 +457,7 @@
         .block-item-slot img {
             width: 100%; height: 100%; object-fit: contain; image-rendering: pixelated !important;
         }
-        .block-item-slot > img {
-            animation: blockPopIn 0.35s cubic-bezier(0.175, 0.885, 0.32, 1.275) backwards;
-        }
+        .sprite-item canvas { display: block; width: 100%; height: 100%; }
 
         @keyframes blockPopIn {
             0% { opacity: 0; transform: scale(0.1); }
@@ -1418,15 +1415,90 @@
             } catch (err) { console.warn('Demo sprites'); renderSimpleGrid(gridContainer, ['ui/sprites/sword.png', 'ui/sprites/pickaxe.png']); }
         }
 
+        // Строим видимые грани по альфа-каналу, включая контуры внутренних отверстий.
+        function extrudeSprite(img) {
+            const w = img.naturalWidth, h = img.naturalHeight;
+            const canvas = document.createElement('canvas');
+            canvas.width = w;
+            canvas.height = h;
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(img, 0, 0);
+            const pixels = ctx.getImageData(0, 0, w, h).data;
+            const unit = Math.max(1, Math.floor(256 / Math.max(w, h)));
+            const rest = Math.PI / 6, depth = unit * 1.5, dy = unit * 0.5;
+            const limit = Math.PI / 12;
+            const baseWidth = w * unit + depth * Math.sin(rest);
+            canvas.width = Math.ceil(w * unit * Math.cos(rest - limit) / Math.cos(rest) + depth);
+            const ratio = canvas.width / baseWidth;
+            canvas.style.width = ratio * 100 + '%';
+            canvas.style.marginLeft = (1 - ratio) * 50 + '%';
+            canvas.height = Math.ceil(h * unit + dy);
+            ctx.imageSmoothingEnabled = false;
+
+            let dx;
+            function side(x, y, u, v, i, light) {
+                ctx.fillStyle = `rgba(${pixels[i]*light},${pixels[i+1]*light},${pixels[i+2]*light},${pixels[i+3]/255})`;
+                ctx.beginPath();
+                ctx.moveTo(x, y);
+                ctx.lineTo(x + dx, y + dy);
+                ctx.lineTo(x + u + dx, y + v + dy);
+                ctx.lineTo(x + u, y + v);
+                ctx.fill();
+            }
+
+            function draw(angle) {
+                const yaw = rest + angle;
+                const width = unit * Math.cos(yaw) / Math.cos(rest);
+                dx = depth * Math.sin(yaw);
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+                ctx.save();
+                ctx.translate((canvas.width - w * width - dx) / 2, 0);
+                for (let y = h - 1; y >= 0; y--) {
+                    for (let x = w - 1; x >= 0; x--) {
+                        const i = 4 * (y * w + x);
+                        if (!pixels[i + 3]) continue;
+                        if (x === w - 1 || !pixels[i + 7])
+                            side((x + 1) * width, y * unit, 0, unit, i, 0.68);
+                        if (y === h - 1 || !pixels[i + 4 * w + 3])
+                            side(x * width, (y + 1) * unit, width, 0, i, 0.46);
+                    }
+                }
+                ctx.drawImage(img, 0, 0, w * width, h * unit);
+                ctx.restore();
+            }
+            const slot = img.closest('.block-item-slot');
+            draw(0);
+            img.replaceWith(canvas);
+            let frame, angle = 0;
+            function turn(hovered) {
+                cancelAnimationFrame(frame);
+                const start = performance.now();
+                const from = angle;
+                function tick(now) {
+                    if (!slot.isConnected) return;
+                    const elapsed = Math.max(0, now - start);
+                    const blend = Math.min(1, elapsed / 180);
+                    const target = hovered ? limit * Math.sin(elapsed * 2 * Math.PI / 1800) : 0;
+                    angle = from + (target - from) * blend;
+                    draw(angle);
+                    if (hovered || blend < 1) frame = requestAnimationFrame(tick);
+                }
+                frame = requestAnimationFrame(tick);
+            }
+            slot.addEventListener('pointerenter', () => turn(true));
+            slot.addEventListener('pointerleave', () => turn(false));
+            if (slot.matches(':hover')) turn(true);
+        }
+
         function renderSimpleGrid(container, images) {
             images.forEach((imgSrc, index) => {
                 const slot = document.createElement('div'); slot.className = 'block-item-slot';
                 const cube = container.id === 'blocks-grid';
-                const icon = document.createElement(cube ? 'div' : 'img');
+                const icon = document.createElement('div');
+                icon.setAttribute('role', 'img');
+                icon.setAttribute('aria-label', imgSrc.split('/').pop().replace(/\.png$/i, ''));
                 if (cube) {
                     icon.className = 'block-cube';
-                    icon.setAttribute('role', 'img');
-                    icon.setAttribute('aria-label', imgSrc.split('/').pop().replace(/\.png$/i, ''));
                     for (const side of ['top', 'left', 'right']) {
                         const face = new Image();
                         face.className = 'cube-face cube-' + side;
@@ -1435,7 +1507,12 @@
                         icon.appendChild(face);
                     }
                 } else {
-                    icon.src = imgSrc;
+                    icon.className = 'sprite-item';
+                    const img = new Image();
+                    img.alt = '';
+                    img.onload = () => extrudeSprite(img);
+                    icon.appendChild(img);
+                    img.src = imgSrc;
                 }
                 icon.style.animationDelay = `${Math.min(index * 0.02, 0.5)}s`;
                 slot.appendChild(icon); container.appendChild(slot);
