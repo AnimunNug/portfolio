@@ -78,8 +78,17 @@
             cursor: url('ui/cursor_disabled.png'), not-allowed !important;
         }
 
-        body {
+        html, body {
+            width: 100%;
+            height: 100%;
             overflow: hidden;
+            overflow: clip;
+            overscroll-behavior-x: none;
+        }
+        body {
+            position: fixed;
+            inset: 0;
+            height: 100dvh;
             background-color: #000;
         }
 
@@ -90,22 +99,24 @@
         }
 
         #skybox-container {
-            position: absolute;
-            top: 0; left: 0; width: 100vw; height: 100vh;
+            background: center / cover url('ui/skybox_side_1.png');
             z-index: 1;
         }
+        #skybox-container canvas { display: block; width: 100%; height: 100%; }
 
-        .vignette {
+        #skybox-container, .vignette, .ui-layer {
             position: absolute;
-            top: 0; left: 0; width: 100%; height: 100%;
+            inset: 0;
+            overflow: hidden;
+            overflow: clip;
+        }
+        .vignette {
             background: radial-gradient(circle, rgba(0,0,0,0) 60%, rgba(0,0,0,0.35) 100%);
             z-index: 2;
             pointer-events: none;
         }
 
         .ui-layer {
-            position: absolute;
-            top: 0; left: 0; width: 100vw; height: 100vh;
             z-index: 10;
             display: flex;
             flex-direction: column;
@@ -650,12 +661,10 @@
 			-webkit-user-drag: none;
 			user-select: none;
 		}
-        .ui-layer, #skybox-container { height: 100dvh; }
         .carousel-container, .project-main-image-wrapper { touch-action: pan-y pinch-zoom; }
         .project-thumbnails-strip { justify-content: safe center; }
 
         @media (max-width: 1000px), (max-height: 820px) {
-            .ui-layer { overflow: hidden; }
             .logo-container { top: 0; margin-bottom: 7dvh; }
             .logo-image { width: min(88vw, 92dvh, 650px); }
             .logo-subtitle-img { height: min(6vw, 6dvh); margin-top: max(-5vw, -5dvh); }
@@ -703,7 +712,11 @@
             .right-arrow { left: 55%; }
             .footer-btn-grid { width: 92vw; max-width: 540px; }
             .btn-row { gap: 6px; }
-            .mc-btn-img-mini { background-size: 100% 100%; }
+        }
+        @media (max-width: 540px) and (min-height: 700px) {
+            .footer-btn-grid { width: min(88vw, 36dvh); }
+            .btn-row { flex-direction: column; gap: 4px; }
+            .mc-btn-img-mini { flex: none; }
         }
         @media (max-width: 600px), (max-width: 1000px) and (orientation: portrait) {
             .project-detail-layout { flex-direction: column; overflow-y: auto; }
@@ -1561,10 +1574,19 @@
 
         /* ---------------- THREE.JS SKYBOX ---------------- */
         const scene = new THREE.Scene();
-        const camera = new THREE.PerspectiveCamera(80, window.innerWidth / window.innerHeight, 0.1, 1000);
+        const skybox = document.getElementById('skybox-container');
+        const camera = new THREE.PerspectiveCamera(80, 1, 0.1, 1000);
         const renderer = new THREE.WebGLRenderer({ antialias: false });
-        renderer.setSize(window.innerWidth, window.innerHeight);
-        document.getElementById('skybox-container').appendChild(renderer.domElement);
+        skybox.appendChild(renderer.domElement);
+        function resizeSkybox() {
+            const { clientWidth: width, clientHeight: height } = skybox;
+            if (!width || !height) return;
+            camera.aspect = width / height;
+            camera.updateProjectionMatrix();
+            renderer.setSize(width, height, false);
+        }
+        resizeSkybox();
+        new ResizeObserver(resizeSkybox).observe(skybox);
 
         const textureLoader = new THREE.TextureLoader();
         function loadSkyTexture(path) {
@@ -1595,10 +1617,6 @@
         }
         animate();
 
-        window.addEventListener('resize', () => {
-            camera.aspect = window.innerWidth / window.innerHeight; camera.updateProjectionManager?.(); camera.updateProjectionMatrix();
-            renderer.setSize(window.innerWidth, window.innerHeight);
-        });
 		// Запрет вызова контекстного меню правой кнопкой мыши
 		document.addEventListener('contextmenu', (e) => {
 			e.preventDefault();
