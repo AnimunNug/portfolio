@@ -706,10 +706,6 @@
         }
         @media (max-width: 700px) {
             .bottom-info-bar { flex-direction: column; font-size: 12px; }
-            .world-footer { position: relative; padding-top: 56px; }
-            .nav-arrow { position: absolute; top: 0; }
-            .left-arrow { right: 55%; }
-            .right-arrow { left: 55%; }
             .footer-btn-grid { width: 92vw; max-width: 540px; }
             .btn-row { gap: 6px; }
         }
@@ -729,10 +725,34 @@
             .logo-container { margin-bottom: 4dvh; }
             .button-group { width: min(65vw, 98dvh); }
             #mute-btn { right: calc(100% + 6px); top: 0; width: 44px; height: 44px; }
-            .world-footer { padding-top: 0; }
-            .nav-arrow { position: static; }
             .footer-btn-grid { width: min(64vw, 112dvh); }
             .bottom-info-bar { font-size: 10px; bottom: 3px; }
+        }
+        @media (max-width: 700px) and (min-height: 561px) and (pointer: fine) {
+            .world-footer { position: relative; padding-top: 56px; }
+            .nav-arrow { position: absolute; top: 0; }
+            .left-arrow { right: 55%; }
+            .right-arrow { left: 55%; }
+        }
+        @media (max-width: 1000px) and (pointer: coarse) {
+            #world-select-gui {
+                display: grid;
+                grid-template: auto minmax(0, 1fr) auto / 100%;
+                justify-items: center;
+                background: url('ui/shadow_ui.png') center / 100% 100% no-repeat,
+                            url('ui/dirt_bg.png') left top / 78px 78px;
+            }
+            .world-header { padding-bottom: min(5dvh, 44px); }
+            .carousel-container, .nav-arrow { grid-area: 2 / 1; }
+            .carousel-container {
+                height: 100%;
+                background: url('ui/shadow_ui.png') center / 100% 100% no-repeat;
+            }
+            .world-footer { display: contents; }
+            .nav-arrow { z-index: 6; width: clamp(44px, 11vw, 64px); }
+            .left-arrow { justify-self: start; }
+            .right-arrow { justify-self: end; }
+            .footer-btn-grid { grid-area: 3 / 1; margin: 10px 0 3dvh; }
         }
     </style>
 </head>
