@@ -650,6 +650,77 @@
 			-webkit-user-drag: none;
 			user-select: none;
 		}
+        .ui-layer, #skybox-container { height: 100dvh; }
+        .carousel-container, .project-main-image-wrapper { touch-action: pan-y pinch-zoom; }
+        .project-thumbnails-strip { justify-content: safe center; }
+
+        @media (max-width: 1000px), (max-height: 820px) {
+            .ui-layer { overflow: hidden; }
+            .logo-container { top: 0; margin-bottom: 7dvh; }
+            .logo-image { width: min(88vw, 92dvh, 650px); }
+            .logo-subtitle-img { height: min(6vw, 6dvh); margin-top: max(-5vw, -5dvh); }
+            .splash-text { right: 0; font-size: min(4.5vw, 5dvh); }
+            .button-group { width: min(92vw, 92dvh, 550px); }
+            #mute-btn { width: 48px; height: 48px; top: calc(100% + 10px); right: calc(50% - 24px); }
+            .bottom-info-bar { font-size: 13px; bottom: 8px; text-align: center; }
+            .world-header { padding-top: 3dvh; }
+            .world-select-title-img { max-width: 84vw; height: min(7dvh, 36px); object-fit: contain; }
+            .world-footer { padding-bottom: 3dvh; gap: 10px; }
+            .nav-arrow { width: clamp(44px, 8vw, 64px); }
+            .footer-btn-grid { width: min(70vw, 120dvh); gap: 4px; }
+            .mc-btn-img-mini { flex: 1; min-width: 0; min-height: 44px; }
+            .custom-corner-popup { width: 44vmin; height: 44vmin; }
+            .about-container { width: min(800px, 145dvh); }
+            .contact-container { width: min(500px, 125dvh); }
+            #about-gui, #contact-gui { padding: 0; }
+            .chest-window { height: 93dvh; padding: 14px; }
+            #projects-list-gui .chest-window { height: 100dvh; }
+            .chest-header { margin-bottom: 6px; }
+            .chest-title { font-size: clamp(17px, 4vw, 26px); overflow-wrap: anywhere; }
+            .chest-title-img { max-width: 64vw; height: 28px; }
+            .pixel-close-btn { flex: none; width: 44px; max-width: none; }
+            .blocks-grid-container { padding: 8px; grid-template-columns: repeat(auto-fill, minmax(76px, 1fr)); }
+            .projects-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); gap: 14px; padding: 16px; }
+            .project-head-line { left: 0; width: 100%; }
+            .projects-custom-header { top: 0; padding: 8px 12px; }
+            .project-card h4 { font-size: 20px; }
+            #project-detail-gui .chest-window { aspect-ratio: auto; height: 95dvh; max-height: 95dvh; padding: 12px; }
+            .project-detail-layout { gap: 8px; min-height: 0; }
+            .project-gallery-section, .project-info-section { min-width: 0; min-height: 0; padding: 8px; }
+            .project-info-section { flex: 2; overflow-wrap: anywhere; }
+            .project-info-title { font-size: 20px; margin: 0 0 6px; }
+            .project-info-desc { font-size: 16px; }
+            .project-main-image-wrapper { padding: 0; }
+            .project-thumbnails-strip { height: 60px; margin-top: 6px; }
+            .project-thumb-slot { flex: none; width: 50px; height: 50px; }
+            #project-detail-gui .carousel-nav-btn { width: 44px; }
+        }
+        @media (max-width: 700px) {
+            .bottom-info-bar { flex-direction: column; font-size: 12px; }
+            .world-footer { position: relative; padding-top: 56px; }
+            .nav-arrow { position: absolute; top: 0; }
+            .left-arrow { right: 55%; }
+            .right-arrow { left: 55%; }
+            .footer-btn-grid { width: 92vw; max-width: 540px; }
+            .btn-row { gap: 6px; }
+            .mc-btn-img-mini { background-size: 100% 100%; }
+        }
+        @media (max-width: 600px), (max-width: 1000px) and (orientation: portrait) {
+            .project-detail-layout { flex-direction: column; overflow-y: auto; }
+            .project-gallery-section { flex: none; height: clamp(210px, 45dvh, 65vw); }
+            .project-info-section { flex: 1 0 auto; }
+            .project-info-title { display: none; }
+            .project-info-desc { overflow: visible; }
+        }
+        @media (max-height: 560px) {
+            .logo-container { margin-bottom: 4dvh; }
+            .button-group { width: min(65vw, 98dvh); }
+            #mute-btn { right: calc(100% + 6px); top: 0; width: 44px; height: 44px; }
+            .world-footer { padding-top: 0; }
+            .nav-arrow { position: static; }
+            .footer-btn-grid { width: min(64vw, 112dvh); }
+            .bottom-info-bar { font-size: 10px; bottom: 3px; }
+        }
     </style>
 </head>
 <body>
@@ -1460,6 +1531,33 @@
             }
         });
         function hideTooltip() { tooltipElem.style.display = 'none'; tooltipImg.src = ''; }
+
+        // Масштабируем вместе с рамками и смещениями соседних карточек.
+        const track = document.getElementById('carousel-track');
+        new ResizeObserver(([entry]) => {
+            const { width, height } = entry.contentRect;
+            track.style.transform = 'scale(' + Math.min(1, width / 720, height / 610) + ')';
+        }).observe(track.parentElement);
+
+        function bindSwipe(selector, navigate) {
+            const surface = document.querySelector(selector);
+            let start;
+            surface.addEventListener('touchstart', event => {
+                start = event.touches.length === 1 ? event.touches[0] : null;
+            }, { passive: true });
+            surface.addEventListener('touchend', event => {
+                if (!start) return;
+                const end = event.changedTouches[0];
+                const dx = end.clientX - start.clientX;
+                const dy = end.clientY - start.clientY;
+                start = null;
+                if (Math.abs(dx) < 40 || Math.abs(dx) < 1.5 * Math.abs(dy)) return;
+                if (event.cancelable) event.preventDefault();
+                navigate(dx < 0 ? 1 : -1);
+            }, { passive: false });
+        }
+        bindSwipe('.carousel-container', direction => direction > 0 ? nextCarouselItem() : prevCarouselItem());
+        bindSwipe('.project-main-image-wrapper', changeProjectImage);
 
         /* ---------------- THREE.JS SKYBOX ---------------- */
         const scene = new THREE.Scene();
