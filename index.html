@@ -429,9 +429,36 @@
             display: flex; align-items: center; justify-content: center;
             padding: 4px; margin: 0; position: relative; z-index: 1; transition: transform 0.1s ease, z-index 0.1s ease;
         }
-        .block-item-slot:hover { transform: scale(1.2); z-index: 10; }
+        #sprites-grid .block-item-slot:hover { transform: scale(1.2); z-index: 10; }
+        #blocks-grid .block-item-slot { padding: 0; }
+        #blocks-grid .block-item-slot:hover { z-index: 10; }
+        .block-cube {
+            position: relative;
+            width: 86%; aspect-ratio: 1;
+            pointer-events: none;
+            animation: blockPopIn 0.35s ease-out backwards;
+            transition: scale 150ms ease-out;
+        }
+        .block-item-slot:is(:hover, :active) .block-cube { scale: 1.2; }
+        /* Ортографическая проекция. Все три грани используют одну текстуру. */
+        .block-cube .cube-face {
+            position: absolute; top: 0; left: 0;
+            transform-origin: top left;
+            animation: none;
+        }
+        .block-cube .cube-top { left: 50%; transform: matrix(.45,.225,-.45,.225,0,0); }
+        .block-cube .cube-left {
+            left: 5%; top: 22.5%; transform: matrix(.45,.225,0,.55,0,0);
+            filter: brightness(.8);
+        }
+        .block-cube .cube-right {
+            left: 50%; top: 45%; transform: matrix(.45,-.225,0,.55,0,0);
+            filter: brightness(.6);
+        }
         .block-item-slot img {
             width: 100%; height: 100%; object-fit: contain; image-rendering: pixelated !important;
+        }
+        .block-item-slot > img {
             animation: blockPopIn 0.35s cubic-bezier(0.175, 0.885, 0.32, 1.275) backwards;
         }
 
@@ -1374,7 +1401,7 @@
             try {
                 const response = await fetch('blocks.json'); const data = await response.json();
                 let rawList = Array.isArray(data) ? data : (data.blocks || []);
-                let imagePaths = rawList.map(item => typeof item === 'string' ? item : (item.src || item.path || item.img));
+                let imagePaths = rawList.map(item => typeof item === 'string' ? item : (item.textures?.all || item.all || item.src || item.path || item.img));
                 renderSimpleGrid(gridContainer, [...new Set(imagePaths)].filter(Boolean));
             } catch (err) { console.warn('Demo blocks'); renderSimpleGrid(gridContainer, ['ui/blocks/dirt.png', 'ui/blocks/stone.png']); }
         }
@@ -1394,9 +1421,24 @@
         function renderSimpleGrid(container, images) {
             images.forEach((imgSrc, index) => {
                 const slot = document.createElement('div'); slot.className = 'block-item-slot';
-                const img = document.createElement('img'); img.src = imgSrc;
-                img.style.animationDelay = `${Math.min(index * 0.02, 0.5)}s`;
-                slot.appendChild(img); container.appendChild(slot);
+                const cube = container.id === 'blocks-grid';
+                const icon = document.createElement(cube ? 'div' : 'img');
+                if (cube) {
+                    icon.className = 'block-cube';
+                    icon.setAttribute('role', 'img');
+                    icon.setAttribute('aria-label', imgSrc.split('/').pop().replace(/\.png$/i, ''));
+                    for (const side of ['top', 'left', 'right']) {
+                        const face = new Image();
+                        face.className = 'cube-face cube-' + side;
+                        face.alt = '';
+                        face.src = imgSrc;
+                        icon.appendChild(face);
+                    }
+                } else {
+                    icon.src = imgSrc;
+                }
+                icon.style.animationDelay = `${Math.min(index * 0.02, 0.5)}s`;
+                slot.appendChild(icon); container.appendChild(slot);
             });
         }
 
